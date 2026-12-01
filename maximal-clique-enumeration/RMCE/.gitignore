@@ -1,0 +1,6 @@
+# Ignore a folder
+datasets/
+object/
+
+# Ignore specific files or patterns
+graph
