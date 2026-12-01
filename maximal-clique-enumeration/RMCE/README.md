@@ -10,7 +10,7 @@ The objective of this implementation is to study graph reduction techniques, eff
 - [x] Degeneracy ordering
 - [x] Global vertex reduction (Algorithm 3)
 - [x] Global edge reduction (Algorithm 4)
-- [ ] Graph compaction and relabeling
+- [x] Graph compaction and relabeling
 - [ ] Dynamic reduction
 - [ ] Correctness validation
 - [ ] Performance evaluation
