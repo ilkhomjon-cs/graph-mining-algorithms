@@ -1,4 +1,5 @@
 #include "utils.h"
+#include <algorithm>
 #include <iostream>
 
 using namespace std;
@@ -16,26 +17,27 @@ void print_adj_list(struct Graph &g){
 	int n = g.v_count_;
 	for(int i = 0; i < n; ++i){
 		int old_u = g.new_to_old_[i];
-		cout << "[" << old_u << "]: ";
+		cout << "[" << old_u << "]: {";
 		for(int j : g.adj_list_[i]){
 			int old_v = g.new_to_old_[j];
 			cout << old_v << ", ";
 		}
+		cout << "\b\b \b}";
 		cout << endl;
 	}
 }
 
 void print_maxclique_count(const struct Graph &g){
-	cout << "Max. Clique count: " << g.maxclique_count << endl;
+	cout << "Max. Clique count: " << g.maxclique_count_ << endl;
 
 	if(g.output_mode_ == PRINT){
 		size_t j = 0;
-		for(size_t i = 0; i < g.maxclique_count; i++){
-			cout <<  i << ") : {";
+		for(size_t i = 0; i < g.maxclique_count_; i++){
+			cout <<  i + 1 << ") {";
 			for(; j < g.max_clique_offsets_[i]; ++j){
 				cout << g.max_clique_vertices_[j] << ", ";
 			}
-			cout << "\b\b}" << endl;
+			cout << "\b\b \b}" << endl;
 			j = g.max_clique_offsets_[i];
 		}
 	}
@@ -66,11 +68,11 @@ bool has_at_least_k_existing_common_elements(const struct Graph &graph, int a, i
 			if(cnt == k)
 				return true;
 		}
-		else if(graph.adj_list_[a][i] > graph.adj_list_[b][j]){
-			++j;
+		else if(graph.adj_list_[a][i] < graph.adj_list_[b][j]){
+			++i;
 		}
 		else{
-			++i;
+			++j;
 		}
 	}
 	return false;
@@ -100,15 +102,16 @@ int find_kth_existing_common_element(const struct Graph &graph, int a, int b, in
 				return graph.adj_list_[a][i];
 			++i, ++j;
 		}
-		else if(graph.adj_list_[a][i] > graph.adj_list_[b][j]){
-			++j;
+		else if(graph.adj_list_[a][i] < graph.adj_list_[b][j]){
+			++i;
 		}
 		else{
-			++i;
+			++j;
 		}
 	}
 	return -1;
 }
+
 // merge-based set intersection 
 int find_kth_common_element(const vector<int> &a, const vector<int> &b, int k){
 	int i = 0, j = 0;
@@ -125,11 +128,11 @@ int find_kth_common_element(const vector<int> &a, const vector<int> &b, int k){
 				return a[i];
 			++i, ++j;
 		}
-		else if(a[i] > b[j]){
-			++j;
+		else if(a[i] < b[j]){
+			++i;
 		}
 		else{
-			++i;
+			++j;
 		}
 	}
 	return -1;
@@ -151,11 +154,11 @@ bool has_at_least_k_common_elements(const vector<int> &a, const vector<int> &b, 
 			if(cnt == k)
 				return true;
 		}
-		else if(a[i] > b[j]){
-			++j;
+		else if(a[i] < b[j]){
+			++i;
 		}
 		else{
-			++i;
+			++j;
 		}
 	}
 	return false;
@@ -171,17 +174,148 @@ int count_intersecting_elements_merge_based(const vector<int> &a, const vector<i
 			++i, ++j;
 			++cnt;
 		}
-		else if(a[i] > b[j]){
-			++j;
+		else if(a[i] < b[j]){
+			++i;
 		}
 		else{
+			++j;
+		}
+	}
+	return cnt;
+}
+
+int count_intersecting_elements_within_range(const vector<int> &a, const vector<int> &b, int starting_pos){
+	int i = 0, j = starting_pos;
+	int n_a = a.size(), n_b = b.size();   
+	int cnt = 0; 
+
+	if(j >= n_b)
+		return 0;
+
+	while(i < n_a && j < n_b){
+		if(a[i] == b[j]){
+			++i, ++j;
+			++cnt;
+		}
+		else if(a[i] < b[j]){
 			++i;
+		}
+		else{
+			++j;
 		}
 	}
 	return cnt;
 }
 
 size_t find_neighbor_pos(const vector<int>& neighbor, int v){
+	// this function assumes that neighbor contains v 
 	auto it = lower_bound(neighbor.begin(), neighbor.end(), v);
 	return distance(neighbor.begin(), it);
 }
+
+// performs set intersection operation: a and b
+void set_intersection_merge_based(const vector<int> &a, const vector<int> &b, vector<int> &intersect_set){
+	int n_a = a.size(), n_b = b.size();
+	int i = 0, j = 0;
+
+	while(i < n_a && j < n_b){
+		if(a[i] == b[j]){
+			intersect_set.push_back(a[i]);
+			++i, ++j;
+		}
+		else if(a[i] < b[j]){
+			++i;
+		}
+		else{
+			++j;
+		}
+	}
+}
+
+// performs set difference operation: a \ b
+void set_difference_merge_based(const vector<int> &a, const vector<int> &b, vector<int> &diff_set){
+	int n_a = a.size(), n_b = b.size();
+	int i = 0, j = 0;
+
+	while(i < n_a && j < n_b){
+		if(a[i] == b[j]){
+			++i, ++j;
+		}
+		else if(a[i] < b[j]){
+			diff_set.push_back(a[i]);
+			++i;
+		}
+		else{
+			++j;
+		}
+	}
+
+	// add remaining values from a to diff_set
+	while(i < n_a){
+		diff_set.push_back(a[i]);
+		++i;
+	}
+}
+
+// performs set union operation: a U b
+void set_union_merge_based(const vector<int> &a, const vector<int> &b, vector<int> &union_set){
+	int n_a = a.size(), n_b = b.size();
+	int i = 0, j = 0;
+
+	while(i < n_a && j < n_b){
+		if(a[i] == b[j]){
+			union_set.push_back(a[i]);
+			++i, ++j;
+		}
+		else if(a[i] < b[j]){
+			union_set.push_back(a[i]);
+			++i;
+		}
+		else{
+			union_set.push_back(b[j]);
+			++j;
+		}
+	}
+
+	// add remaining values from a to union_set
+	while(i < n_a){
+		union_set.push_back(a[i]);
+		++i;
+	}
+
+	// add remaining values from b to union_set
+	while(j < n_b){
+		union_set.push_back(b[j]);
+		++j;
+	}
+}
+
+bool is_subset(const vector<int> subset, const vector<int> set){
+	int n_subset = subset.size(), n_set = set.size();
+
+	if(n_subset > n_set)
+		return false;
+
+	int i = 0, j = 0, cnt = 0;
+
+	while(i < n_subset && j < n_set){
+		if(subset[i] == set[j]){
+			++cnt;
+			++i;
+			++j;
+		}
+		else if(subset[i] < set[j]){
+			++i;
+			return false;
+		}
+		else{
+			++j;
+		}
+	}
+
+	if(i != cnt)
+		return false;
+
+	return true;
+}
+

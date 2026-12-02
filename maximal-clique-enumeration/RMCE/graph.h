@@ -34,7 +34,7 @@ struct Graph{
 	vector<bool> globally_removed_vertices_;	 
 	vector<int> degrees_;
 
-	uint64_t maxclique_count = 0;
+	uint64_t maxclique_count_ = 0;
 	vector<int> max_clique_vertices_;
 	vector<size_t> max_clique_offsets_;
 

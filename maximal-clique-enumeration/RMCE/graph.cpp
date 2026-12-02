@@ -27,6 +27,29 @@ Graph::Graph(string filename, OUTPUT_MODE output_mode){
 		adj_list_[v].push_back(u);
 	}
 
+	// remove duplicate edges
+	for (int v = 0; v < v_count_; ++v) {
+	    auto& neighbors = adj_list_[v];
+	
+	    sort(neighbors.begin(), neighbors.end());
+	
+	    neighbors.erase(
+	        unique(neighbors.begin(), neighbors.end()),
+	        neighbors.end()
+	    );
+	}
+
+	// re-count the edge number 
+	int new_e_count = 0;
+
+	for (int v = 0; v < v_count_; ++v) 
+		new_e_count += adj_list_[v].size();
+
+	if(initial_e_count_ != new_e_count / 2)
+		cout << "Dataset contains duplicate edges" << endl;
+
+	initial_e_count_ = e_count_ = new_e_count / 2;
+
 	globally_removed_vertices_.resize(v_count_, false);	 
 	old_to_new_.resize(v_count_);
 	new_to_old_.resize(v_count_);
@@ -52,14 +75,26 @@ Graph::Graph(string filename, OUTPUT_MODE output_mode){
 
 void Graph::reorder(SORT_MODE mode){
 	int n = v_count_;
-	cout << "graph size inside reorder: " << n << endl;
 
 	if(mode == DEGREE){
-		sort(new_to_old_.begin(), new_to_old_.end(),
+		vector<int> pos(n);
+		vector<int> new_to_original(n);
+		iota(new_to_original.begin(), new_to_original.end(), 0);
+
+		sort(new_to_original.begin(), new_to_original.end(),
 			[&](int a, int b){
 				return adj_list_[a].size() > adj_list_[b].size();
 			}	
 		);
+
+		int new_v = 0;
+		for(int i = 0; i < n; ++i){
+			new_v = new_to_original[i];
+			pos[new_v] = i;
+			new_to_original[i] = new_to_old_[new_v];
+		}
+
+		new_to_old_ = move(new_to_original);
 		
 		for(int i = 0; i < n; ++i){
 			old_to_new_[new_to_old_[i]] = i;
@@ -68,9 +103,10 @@ void Graph::reorder(SORT_MODE mode){
 		vector<vector<int>> new_adj_list(n);
 
 		for(int i = 0; i < n; ++i){
-			int new_u = old_to_new_[i];
+			int new_u = pos[i];
+
 			for(int j : adj_list_[i]){
-				int new_v = old_to_new_[j];
+				int new_v = pos[j];
 				new_adj_list[new_u].push_back(new_v);
 			}	
 		}

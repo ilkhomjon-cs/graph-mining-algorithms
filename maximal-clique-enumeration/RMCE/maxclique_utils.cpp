@@ -24,7 +24,7 @@ void global_edge_reduction(struct Graph &graph){
 					size_t pos = find_neighbor_pos(graph.adj_list_[n_v], v);
 					graph.edge_states_[n_v][pos] = DELETED;
 					graph.degrees_[n_v]--;
-					graph.maxclique_count++;
+					graph.maxclique_count_++;
 					if(graph.output_mode_ == STORE || graph.output_mode_ == PRINT)
 						report_max_2clique(graph, v, n_v);
 				}
@@ -94,13 +94,13 @@ void global_vertex_reduction(struct Graph &graph){
 			vertex_pos = find_neighbor_pos(graph.adj_list_[w], u);
 			bool triangle = graph.edge_states_[w][vertex_pos] != DELETED && binary_search(graph.adj_list_[w].begin(), graph.adj_list_[w].end(), u);
 			if(triangle == true){
-				graph.maxclique_count++; // there is a triangle {v,u,w}
+				graph.maxclique_count_++; // there is a triangle {v,u,w}
 				if(graph.output_mode_ == STORE || graph.output_mode_ == PRINT){
 					report_max_3clique(graph, v, u, w);
 				}
 			}
 			else{
-				graph.maxclique_count += 2; // a couple of 2-cliques: {v,u} and {v,w}
+				graph.maxclique_count_ += 2; // a couple of 2-cliques: {v,u} and {v,w}
 				if(graph.output_mode_ == STORE || graph.output_mode_ == PRINT){
 					report_max_2clique(graph, v, u);
 				}
@@ -161,7 +161,7 @@ void global_vertex_reduction(struct Graph &graph){
 			vertex_pos = find_neighbor_pos(graph.adj_list_[u], v);
 			graph.edge_states_[u][vertex_pos] = DELETED;
 			graph.degrees_[u]--;
-			graph.maxclique_count++; 
+			graph.maxclique_count_++; 
 			if(graph.output_mode_ == STORE || graph.output_mode_ == PRINT)
 				report_max_2clique(graph, v, u);
 			// remove {v}
@@ -258,3 +258,21 @@ void trim_graph(struct Graph &graph){
 	// graph.edge_states_.clear();
 	// graph.globally_removed_vertices_.clear();
 }
+
+void dynamic_reduction(vector<int> &R, vector<int> &P, vector<int> &X){
+
+}
+
+// neighbors of v which are located after v in degeneracy order
+void get_right_neighborhood(const vector<int> &N, const int v, vector<int> &right_N){
+	auto it = upper_bound(N.begin(), N.end(), v);
+	right_N.assign(it, N.end());
+}
+
+
+// neighbors of v which are located after v in degeneracy order
+void get_left_neighborhood(const vector<int> &N, const int v, vector<int> &left_N){
+	auto it = lower_bound(N.begin(), N.end(), v);
+	left_N.assign(N.begin(), it);
+}
+
